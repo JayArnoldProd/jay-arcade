@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0c0b20">
-<meta name="description" content="Play Yean Cat and Bucky’s — Pump 17 in Jay Arnold’s browser arcade.">
+<meta name="description" content="Play Immortal Quest, Yean Cat and Bucky’s — Pump 17 in Jay Arnold’s browser arcade.">
 <title>Jay Arnold Arcade</title>
 <link rel="icon" href="./stick.svg" type="image/svg+xml">
 <style>
@@ -43,11 +43,22 @@ footer{padding:0 0 max(24px,env(safe-area-inset-bottom));color:#afa6c9;letter-sp
 @media(max-width:700px){main{grid-template-columns:1fr;max-width:520px}.details{padding:22px 22px 27px}.now{display:none}header{padding:18px 0 16px}body{gap:22px}p{margin-bottom:20px}a{justify-content:center;width:100%}}
 @media(max-height:535px) and (orientation:landscape){body{gap:10px;padding:0 3vw}header{padding:10px 0}footer{padding-bottom:10px}.details{padding:16px}a{padding:11px 15px}p{font-size:.9rem;margin-bottom:16px}}
 @media(min-width:701px) and (max-height:460px){header{padding:5px 0}.brand img{width:26px;height:26px}.details{padding:12px 16px 17px}.art{max-height:38svh}.art svg:not(.sky){max-height:36svh}.details small{display:none}h2{font-size:1.4rem;margin:0 0 5px}p{font-size:.84rem;line-height:1.35;margin-bottom:10px}}
+.art.quest{background:#171331 url('./immortal-quest/grove.webp') center 57%/cover}
+.art.quest img{position:absolute;inset:0;object-fit:contain;filter:drop-shadow(0 3px 12px #100d2ddd);mask-image:linear-gradient(90deg,transparent 24%,#000 33% 67%,transparent 76%)}
+@media(min-width:980px){main{grid-template-columns:repeat(3,minmax(0,1fr))}.details{padding:clamp(18px,2vw,26px)}h2{font-size:clamp(1.65rem,2.25vw,2rem)}}
+@media(min-width:701px) and (max-width:979px){main article:first-child{grid-column:1/-1;flex-direction:row}main article:first-child .art{width:50%;aspect-ratio:auto}main article:first-child .art img{mask-image:none;object-fit:cover;object-position:center 60%}}
 </style>
 </head>
 <body>
 <header><div class="brand"><img src="./stick.svg" width="36" height="36" alt=""><h1>Jay Arnold <b>Arcade</b></h1></div><div class="now">Browser games</div></header>
 <main><article>
+<div class="art quest"><img src="./immortal-quest/quest.webp" width="930" height="738" alt=""></div>
+<div class="details"><small>Co-op action RPG</small><h2>Immortal Quest</h2>
+<p>Build a path to the volcano. Bring a friend. The creature inside can rewind the fight.</p>
+<a href="./immortal-quest/" aria-label="Play Immortal Quest in your browser">Play in browser</a>
+</div>
+</article>
+<article>
 <div class="art" aria-hidden="true"><svg class="sky" width="100%" height="100%" aria-hidden="true">
       <defs>
         <path id="star" d="M-1-6h2v4h1v1h4v2H2v1H1v4h-2V2h-1V1h-4v-2h4v-1h1z"/>
