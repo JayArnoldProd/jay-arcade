@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c0b20">
+<meta name="description" content="Play Yean Cat in Jay Arnold’s browser arcade.">
+<title>Jay Arnold Arcade</title>
+<link rel="icon" href="./stick.svg" type="image/svg+xml">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark; font:16px/1.5 system-ui,sans-serif; background:#0c0b20; color:#fff9ee}
+body{margin:0;min-height:100svh;display:grid;grid-template-rows:auto 1fr auto;gap:clamp(20px,6vh,74px);padding:0 max(6vw,env(safe-area-inset-left),env(safe-area-inset-right));background:radial-gradient(ellipse at 35% 40%,#211944 0,transparent 65%)}
+header,footer,main{margin-inline:auto;width:min(100%,1080px)}
+header,footer,.brand,.now,a{display:flex;align-items:center}
+header,footer{justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding:28px 0 22px;border-bottom:1px solid #37304e}
+h1,small,.now,footer,a{font:800 .82rem/1.2 ui-monospace,'Courier New',monospace;letter-spacing:.1em;text-transform:uppercase}
+h1{margin:0;font-size:clamp(.92rem,3.8vw,1.2rem);letter-spacing:.04em}
+h1 b{color:#74f8da}
+.brand{gap:12px}
+.now{gap:10px;color:#74f8da}
+.now:before{content:"";width:8px;height:8px;background:currentColor;box-shadow:0 0 14px #58ffdf99}
+main{align-self:center}
+article{overflow:hidden;border:1px solid #504275;border-radius:20px;display:grid;grid-template-columns:55% 45%;background:#181531;box-shadow:0 20px 50px #05041a60}
+.art{isolation:isolate;position:relative;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 55%,#61347c 0,#331d65 40%,#171331 87%);overflow:hidden;min-height:clamp(340px,39vw,492px)}
+.sky{position:absolute;inset:0;z-index:-1}
+.art svg:not(.sky){width:87%;filter:drop-shadow(0 12px 0 #100d2d85);animation:float 6s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-8px)}}
+@media(prefers-reduced-motion:reduce){.art svg:not(.sky){animation:none}}
+.details{align-self:center;padding:clamp(25px,4vw,62px)}
+small{color:#ffd741}
+h2{font-weight:900;font-size:clamp(2rem,5vw,4rem);margin:.24em 0 .34em;line-height:1.05;letter-spacing:-.055em}
+p{color:#ded6ee;max-width:33ch;margin:0 0 1.6em}
+a{width:fit-content;gap:14px;color:#120e29;background:#74f8da;text-decoration:none;border-radius:8px;box-shadow:0 5px #19867e;padding:16px 22px;font-size:.95rem;letter-spacing:.04em}
+a:before{content:"";border-left:11px solid;border-top:7px solid transparent;border-bottom:7px solid transparent}
+a:hover{background:#adffec}
+a:focus-visible{outline:3px solid #ffd741;outline-offset:7px}
+a:active{transform:translateY(3px);box-shadow:0 2px #19867e}
+footer{padding:0 0 max(24px,env(safe-area-inset-bottom));color:#afa6c9;letter-spacing:.06em;font-size:.73rem}
+@media(max-width:710px) and (orientation:portrait){article{grid-template-columns:1fr}.art{min-height:0;aspect-ratio:1.68}.art svg:not(.sky){width:78%}.details{padding:24px 24px 31px}.now{display:none}header{padding:18px 0 16px}body{gap:22px}p{margin-bottom:20px}a{justify-content:center;width:100%}}
+@media(max-height:535px) and (orientation:landscape){body{gap:12px;padding:0 4vw}header{padding:10px 0}footer{padding-bottom:10px}.art{min-height:215px}.details{padding:18px}h2{font-size:2rem}a{padding:11px 16px}p{font-size:.86rem;margin-bottom:15px}article{grid-template-columns:51% 49%}}
+</style>
+</head>
+<body>
+<header><div class="brand"><img src="./stick.svg" width="36" height="36" alt=""><h1>Jay Arnold <b>Arcade</b></h1></div><div class="now">Browser games</div></header>
+<main><article>
+<div class="art" aria-hidden="true"><svg class="sky" width="100%" height="100%" aria-hidden="true">
+      <defs>
+        <path id="star" d="M-1-6h2v4h1v1h4v2H2v1H1v4h-2V2h-1V1h-4v-2h4v-1h1z"/>
+        <pattern id="stars" patternUnits="userSpaceOnUse" width="327" height="241">
+          <path fill="#c5b9f7" d="M33 55h2v2h-2zm109 69h2v2h-2zm137-89h3v3h-3zM98 210h2v2h-2zM196 66h1v1h-1zm108 101h2v2h-2z"/>
+          <use href="#star" x="213" y="185" fill="#8070cb"/>
+          <use href="#star" x="87" y="82" fill="#fff8d6"/>
+          <use href="#star" transform="translate(31 174) scale(.55)" fill="#ff69aa"/>
+          <use href="#star" transform="translate(278 92) scale(.6)" fill="#73d5ff"/>
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#stars)"/>
+    </svg><svg viewBox="0 0 320 163" aria-hidden="true">
+          <defs>
+            <path id="stripe" d="M0 29h12v-6h16v-6h16v-5h18V7h25V3h28V0h48v9h-48v3H87v4H62v5H44v5H28v6H12v6H0z"/>
+            <g id="trail">
+              <use href="#stripe" fill="#ff479b"/><use href="#stripe" y="8" fill="#ff8940"/>
+              <use href="#stripe" y="16" fill="#ffd741"/><use href="#stripe" y="24" fill="#55ffd4"/>
+              <use href="#stripe" y="32" fill="#4cb1ff"/><use href="#stripe" y="40" fill="#a771ff"/>
+            </g>
+            <g id="ears">
+              <path fill="#ffd741" stroke="#0b0824" stroke-width="4" d="M115 55V10h7l30 21"/>
+              <path fill="#ff5995" d="M122 42V20l17 13"/>
+            </g>
+            <g id="letters" fill-rule="evenodd">
+              <path d="M28 101h12v15h4v5h6v-5h4v-15h12v20h-5v6h-8v15H41v-15h-8v-6h-5z"/>
+              <path d="M70 101h32v10H82v5h16v10H82v6h20v10H70z"/>
+              <path id="a" d="M106 142v-32h5v-5h5v-4h18v4h5v5h5v32h-12v-11h-14v11zm12-21h14v-7h-4v-3h-6v3h-4z"/>
+              <path d="M149 142v-41h12v6h5v6h5v6h4v-18h11v41h-11v-6h-5v-6h-5v-6h-5v18z"/>
+              <g transform="translate(9 0)">
+                <path d="M201 101h25v5h5v9h-12v-4h-11v21h11v-4h12v9h-5v5h-25v-5h-5v-31h5z"/>
+                <use href="#a" x="129"/>
+                <path d="M275 101h34v11h-11v30h-12v-30h-11z"/>
+              </g>
+            </g>
+          </defs>
+          <use href="#trail" y="43"/>
+          <use href="#trail" transform="translate(320 43) scale(-1 1)"/>
+          <use href="#ears"/><use href="#ears" transform="translate(320 0) scale(-1 1)"/>
+          <g transform="translate(160 68)">
+            <circle r="51" fill="#ff439c" stroke="#0b0824" stroke-width="4"/>
+            <circle r="46" fill="#100e30" stroke="#fff1ea" stroke-width="2"/>
+            <g fill="none" stroke-width="2">
+              <circle r="41" stroke="#413466"/><circle r="36" stroke="#413466"/>
+              <circle r="31" stroke="#413466"/>
+              <path stroke="#98caff" d="M-41 0a41 41 0 0 1 10-27M-36 0a36 36 0 0 1 7-21M-31 0a31 31 0 0 1 5-17M41 0a41 41 0 0 1-9 26M36 0a36 36 0 0 1-6 20M31 0a31 31 0 0 1-4 15"/>
+            </g>
+            <circle r="26" fill="#ff639b"/><circle r="23" fill="#ffd741"/>
+            <path fill="#140e32" d="M-15-7h5v8h-5zm25 0h5v8h-5zM-2 0h4v5h5v-2h3v5H7v2H2V8h-4v2h-5V8h-3V3h3v2h5z"/>
+            <path fill="#ff679c" d="M-19 3h6v4h-6zm32 0h6v4h-6z"/>
+          </g>
+          <use href="#star" transform="translate(71 28) scale(2)" fill="#ffd741"/>
+          <use href="#star" transform="translate(249 32) scale(1.6)" fill="#55ffd4"/>
+          <use href="#star" x="89" y="15" fill="#fffbee"/>
+          <use href="#star" x="222" y="17" fill="#fffbee"/>
+          <g transform="translate(13 4) skewX(-12)" stroke-linejoin="round">
+            <use href="#letters" y="6" stroke="#0a071e" stroke-width="11"/>
+            <use href="#letters" stroke="#0a071e" stroke-width="11"/>
+            <use href="#letters" y="5" fill="#ff439c"/>
+            <use href="#letters" y="2" fill="#ffa76c"/>
+            <use href="#letters" fill="#fffcee"/>
+          </g>
+        </svg></div>
+<div class="details"><small>Featured game</small><h2>Yean Cat</h2>
+<p>18+ &nbsp;·&nbsp; Mature themes and explicit music.</p>
+<a href="./yean-cat/" aria-label="Play Yean Cat in your browser">Play in browser</a>
+</div>
+</article></main>
+<footer><span>© Jay Arnold</span><span>play.jayarnold.ai</span></footer>
+</body>
+</html>
