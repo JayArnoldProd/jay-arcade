@@ -39,6 +39,21 @@
     }
   }
   const captions = get('iq-caption');
+  // The itch embed can have its own storage partition. Offer the very same
+  // first-party origin the player already linked. Never pass a key via URL.
+  if (hosted && window.self !== window.top) {
+    const site = document.createElement('a');
+    site.href = location.origin + '/immortal-quest/';
+    site.target = '_blank';
+    site.rel = 'noopener noreferrer';
+    site.id = 'iq-linked';
+    site.textContent = 'Open site ↗';
+    play.parentElement.append(site);
+    play.textContent = 'Play here';
+    captions.textContent = 'Already linked on play.jayarnold.ai? Open the site to use that profile.';
+  } else if (hosted) {
+    captions.textContent = 'Returning hero? On the title screen choose Ranks & cloud saves to link your device.';
+  }
   if (!hosted && !get('iq-online')) captions.textContent = 'Private preview · Saves stay in this browser';
   const fail = msg => {
     get('iq-failure').hidden = false;
