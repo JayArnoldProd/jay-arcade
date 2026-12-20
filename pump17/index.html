@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Bucky’s · Pump 17</title><link rel="icon" href="data:,"><link rel="stylesheet" href="game.css">
+</head>
+<body>
+<canvas id="game" tabindex="0" aria-label="Pump 17, first-person survival horror"></canvas>
+<div id="lens"></div>
+<div id="hud" hidden>
+ <div id="top"><span id="task"></span><span id="info"></span></div>
+ <div id="dot"></div><div id="marker"><span id="arrow"></span><b id="metres"></b></div>
+ <div id="msg"></div><div id="action"></div><div id="caption"></div><div id="bag"></div>
+ <div id="controls"></div><button id="pause" title="Pause and settings">Ⅱ</button>
+ <div id="touch" hidden><div id="pad"><div></div></div><div id="tools"><button data-code="Space">Push</button><button data-code="KeyF">Light</button><button data-code="KeyQ">Snack</button><button data-code="KeyE">Use</button></div></div>
+</div>
+<main id="cover">
+ <div class="art"></div>
+ <div id="home">
+  <div class="tag">WEB EDITION &nbsp; / &nbsp; <span id="count">0 of 7 endings</span></div>
+  <div class="row"><button id="start" class="primary" disabled>Opening store…</button><button id="settings">Options</button><button id="full" title="Toggle fullscreen" aria-label="Fullscreen">⛶</button></div>
+  <div class="row pickers"><label>Graphics <select id="graphics" aria-label="Graphics quality"></select></label>
+  <label>Subtitles <select id="language" aria-label="Subtitle language"></select></label></div>
+  <div id="status" role="status">Loading the forecourt…</div>
+  <p class="note">Headphones recommended · Flashing lights, sudden loud sounds and body horror</p>
+ </div>
+</main>
+<section id="menu" hidden>
+ <article>
+ <div class="tag">BUCKY’S &nbsp; / &nbsp; PUMP 17</div>
+ <h1 id="heading">Options</h1><p id="objective"></p>
+ <div class="row"><button class="primary" id="resume">Resume</button><button id="screen">Fullscreen</button><button id="leave">Title</button></div>
+ <div id="prefs"><label>Graphics <select id="graphicsPause" aria-label="Graphics quality"></select></label></div>
+ <p class="help"><b>Move</b> WASD · Shift to run · Mouse or arrow keys to look · E to interact, enter or park · F flashlight · Q eat · Space shove or brake · Esc or P pause<br><b>Gamepad</b> Sticks to move and look · A use · X shove · Y light · B snack · Left shoulder run · Start pause<br><b>Touch</b> Left stick to move, push fully to sprint. Drag on the right to look.</p>
+ <div id="collection"></div>
+ </article>
+</section>
+<section id="finish" hidden>
+ <article><div class="tag" id="result"></div><h1 id="outcome"></h1><p id="epilogue"></p><p id="credit">A game by Jay Arnold</p>
+ <div class="row"><button id="again" class="primary">Play again</button><button id="back">Title screen</button></div></article>
+</section>
+<noscript>Enable JavaScript and WebGL 2 to play Pump 17.</noscript>
+<script defer src="game.js"></script>
+</body></html>
