@@ -1,5 +1,153 @@
 (() => {
   'use strict';
+  // GameMaker asks the driver for the clear colour once a frame and checks a
+  // framebuffer on every surface switch. Each question stalls the page until
+  // the GPU process has worked through all queued drawing. Answer repeats from
+  // what the page already set. Any resource change goes back to the driver.
+  const answerLocally = GL => {
+    if (!GL) return;
+    const proto = GL.prototype, native = {};
+    const states = new WeakMap(), ids = new WeakMap();
+    let nextId = 0;
+    const idOf = object => {
+      if (!object) return 0;
+      if (!ids.has(object)) ids.set(object, ++nextId);
+      return ids.get(object);
+    };
+    const stateOf = gl => {
+      let state = states.get(gl);
+      if (!state) {
+        state = {clear:null, draw:undefined, parts:new WeakMap(), good:new Set()};
+        states.set(gl, state);
+        gl.canvas?.addEventListener?.('webglcontextlost', () => states.delete(gl));
+        gl.canvas?.addEventListener?.('webglcontextrestored', () => states.delete(gl));
+      }
+      return state;
+    };
+    const wrap = (name, make) => {
+      if (typeof proto[name] !== 'function') return;
+      native[name] = proto[name];
+      proto[name] = make(native[name]);
+    };
+    const FRAMEBUFFER = 0x8D40, DRAW = 0x8CA9, COMPLETE = 0x8CD5, CLEAR_COLOUR = 0x0C22;
+    wrap('clearColor', call => function (...rgba) {
+      // The driver may clamp values outside this range. Let it answer those.
+      stateOf(this).clear = rgba.length === 4 && rgba.every(v => v >= 0 && v <= 1) ? rgba : null;
+      return call.apply(this, rgba);
+    });
+    wrap('getParameter', call => function (name) {
+      const clear = name === CLEAR_COLOUR && stateOf(this).clear;
+      return clear && !this.isContextLost() ? new Float32Array(clear) : call.call(this, name);
+    });
+    wrap('bindFramebuffer', call => function (target, buffer) {
+      if (target === FRAMEBUFFER || target === DRAW) stateOf(this).draw = buffer;
+      return call.call(this, target, buffer);
+    });
+    const attach = (name, describe) => wrap(name, call => function (...args) {
+      const state = stateOf(this);
+      if ((args[0] === FRAMEBUFFER || args[0] === DRAW) && state.draw) {
+        const parts = state.parts.get(state.draw) ?? new Map();
+        parts.set(args[1], describe(args));
+        state.parts.set(state.draw, parts);
+      } else state.good.clear();
+      return call.apply(this, args);
+    });
+    attach('framebufferTexture2D', a => 't' + a[2] + ':' + idOf(a[3]) + ':' + a[4]);
+    attach('framebufferRenderbuffer', a => 'r' + idOf(a[3]));
+    attach('framebufferTextureLayer', a => 'l' + idOf(a[2]) + ':' + a[3] + ':' + a[4]);
+    // Storage and deletion can change whether an attachment is still usable.
+    for (const name of ['texImage2D', 'texStorage2D', 'texImage3D', 'texStorage3D', 'copyTexImage2D',
+        'compressedTexImage2D', 'compressedTexImage3D', 'renderbufferStorage', 'renderbufferStorageMultisample',
+        'deleteTexture', 'deleteRenderbuffer', 'deleteFramebuffer', 'drawBuffers']) {
+      wrap(name, call => function (...args) {
+        stateOf(this).good.clear();
+        return call.apply(this, args);
+      });
+    }
+    wrap('checkFramebufferStatus', call => function (target) {
+      const state = stateOf(this);
+      const parts = state.draw && state.parts.get(state.draw);
+      if (!parts || (target !== FRAMEBUFFER && target !== DRAW)) return call.call(this, target);
+      const key = idOf(state.draw) + '|' + [...parts].map(part => part.join('=')).sort().join('|');
+      if (state.good.has(key) && !this.isContextLost()) return COMPLETE;
+      const status = call.call(this, target);
+      if (status === COMPLETE) state.good.add(key);
+      return status;
+    });
+  };
+  answerLocally(window.WebGLRenderingContext);
+  answerLocally(window.WebGL2RenderingContext);
+  // "Mute when unfocused" in the browser. A hidden page stops running the game,
+  // and the game only learns of lost focus for one step, so the page has to do
+  // the muting. Everything the engine plays passes through one gain per context.
+  // Only a page that had focus and lost it counts as away. A frame that never
+  // had focus keeps its sound, and any sign of the player brings it back.
+  const followFocus = () => {
+    let wanted = false, away = false, timer = 0;
+    const gains = new Set(), masters = new WeakMap();
+    const level = () => wanted && (document.hidden || away) ? 0 : 1;
+    const apply = () => {
+      for (const gain of gains) {
+        if (gain.context.state === 'closed') gains.delete(gain);
+        else gain.gain.value = level();
+      }
+    };
+    const back = () => {
+      away = false;
+      clearInterval(timer);
+      apply();
+    };
+    // A controller works without focus, so a page being played is not away.
+    const padUsed = () => {
+      try {
+        return [...navigator.getGamepads()].some(pad => pad &&
+          (pad.buttons.some(b => b.pressed) || Math.abs(pad.axes[0]) > .5 || Math.abs(pad.axes[1]) > .5));
+      } catch { return false; }
+    };
+    // Entering full screen can drop focus for a moment. Moving into a frame on
+    // this page also blurs it, but the document still reports focus.
+    window.addEventListener('blur', () => setTimeout(() => {
+      if (document.hasFocus()) return;
+      away = true;
+      clearInterval(timer);
+      timer = setInterval(() => { if (document.hasFocus() || padUsed()) back(); }, 200);
+      apply();
+    }, 150));
+    for (const name of ['focus', 'pageshow', 'pointerdown', 'touchstart', 'keydown']) {
+      window.addEventListener(name, back, true);
+    }
+    document.addEventListener('visibilitychange', () => document.hidden ? apply() : back());
+    // The host's own full screen button keeps the focus on the host.
+    window.matchMedia?.('(display-mode: fullscreen)').addEventListener?.('change', e => { if (e.matches) back(); });
+    const proto = window.AudioNode?.prototype;
+    if (proto) {
+      const {connect, disconnect} = proto;
+      const live = target => target instanceof AudioDestinationNode &&
+        !(window.OfflineAudioContext && target.context instanceof OfflineAudioContext);
+      const master = target => {
+        let gain = masters.get(target);
+        if (!gain) {
+          gain = target.context.createGain();
+          gain.gain.value = level();
+          connect.call(gain, target);
+          masters.set(target, gain);
+          gains.add(gain);
+        }
+        return gain;
+      };
+      proto.connect = function (target, ...ports) {
+        if (!live(target)) return connect.call(this, target, ...ports);
+        connect.call(this, master(target), ...ports);
+        return target;
+      };
+      proto.disconnect = function (...args) {
+        if (live(args[0])) args[0] = master(args[0]);
+        return disconnect.apply(this, args);
+      };
+    }
+    return on => { wanted = on; apply(); };
+  };
+  const muteAway = followFocus();
   const get = id => document.getElementById(id);
   const gate = get('iq-gate'), play = get('play'), full = get('iq-full');
   const loading = get('iq-progress'), label = loading.querySelector('p');
@@ -190,6 +338,9 @@
   const log = Module.print;
   Module.print = function(...args) {
     log(...args);
+    // client.py makes the game print its setting at startup and on each change.
+    const mute = /^IQ mute unfocused=([01])/.exec(args[0]);
+    if (mute) muteAway(mute[1] === '1');
     if (args[0] === 'Entering main loop.') requestAnimationFrame(ready);
   };
   const status = Module.setStatus;
@@ -208,7 +359,7 @@
     play.disabled = true;
     play.parentElement.hidden = true;
     loading.hidden = false;
-    captions.textContent = touch ? 'For the widest view, turn your device sideways.' : 'Move with WASD · Interact with E · Hold Space to attack';
+    captions.textContent = touch ? 'For the widest view, turn your device sideways.' : 'Move with WASD · Interact with E · Hold F to attack';
     const script = document.createElement('script');
     script.src = 'runner.js';
     script.onerror = () => fail('The game files could not be loaded.');
