@@ -10,10 +10,11 @@
 <div id="hud" hidden>
  <div id="top"><span id="task"></span><span id="info"></span></div>
  <div id="dot"></div><div id="marker"><span id="arrow"></span><b id="metres"></b></div>
- <div id="msg"></div><div id="action"></div><div id="caption"></div><div id="bag"></div>
+ <div id="msg"></div><div id="action" hidden><kbd id="keycap">E</kbd><span id="verb"></span></div><div id="breath"><i></i></div><div id="caption"></div><div id="bag"></div>
  <div id="controls"></div><button id="pause" title="Pause and settings">Ⅱ</button>
  <div id="touch" hidden><div id="pad"><div></div></div><div id="tools"><button data-code="Space">Push</button><button data-code="KeyF">Light</button><button data-code="KeyQ">Snack</button><button data-code="KeyE">Use</button></div></div>
 </div>
+<div id="veil"></div>
 <main id="cover">
  <div class="art"></div>
  <div id="home">
@@ -31,14 +32,14 @@
  <h1 id="heading">Options</h1><p id="objective"></p>
  <div class="row"><button class="primary" id="resume">Resume</button><button id="screen">Fullscreen</button><button id="leave">Title</button></div>
  <div id="prefs"><label>Graphics <select id="graphicsPause" aria-label="Graphics quality"></select></label></div>
- <p class="help"><b>Move</b> WASD · Shift to run · Mouse or arrow keys to look · E to interact, enter or park · F flashlight · Q eat · Left click or Space to shove · Three quick hits knock a shopper down · Space to brake · Esc or P pause<br><b>Gamepad</b> Sticks to move and look · A use · X shove · Y light · B snack · Left shoulder run · Start pause<br><b>Touch</b> Left stick to move, push fully to sprint. Drag on the right to look.</p>
+ <p class="help"><b>Move</b> WASD · Shift to run (you tire, a snack helps) · Mouse or arrow keys to look · E to interact, enter or park · F flashlight · Q eat · Left click or Space to shove · Three quick hits knock a shopper down · Space to brake · Esc or P pause<br><b>Gamepad</b> Sticks to move and look · A use · X shove · Y light · B snack · Left shoulder or left stick click run · Start pause · D-pad for menus<br><b>Touch</b> Left stick to move, push fully to sprint. Drag on the right to look.</p>
  <div id="collection"></div>
  </article>
 </section>
 <section id="finish" hidden>
  <article><div class="tag" id="result"></div><h1 id="outcome"></h1><p id="epilogue"></p><p id="credit">A game by Jay Arnold</p>
- <div class="row"><button id="again" class="primary">Play again</button><button id="back">Title screen</button></div></article>
+ <div class="row"><button id="again" class="primary">Play again</button><button id="fresh" hidden>Start over</button><button id="back">Title screen</button></div></article>
 </section>
 <noscript>Enable JavaScript and WebGL 2 to play Pump 17.</noscript>
-<script defer src="game.js?v=startup3"></script>
+<script defer src="game.js?v=faces2"></script>
 </body></html>
