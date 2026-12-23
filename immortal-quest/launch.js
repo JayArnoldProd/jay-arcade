@@ -77,6 +77,52 @@
   };
   answerLocally(window.WebGLRenderingContext);
   answerLocally(window.WebGL2RenderingContext);
+  // The browser runner throws away the text of every refused request, and that
+  // text holds the server's reason. Hand a refusal from the game server over as
+  // a plain reply that starts with its real number. web_refusal in realm_client
+  // puts the number back, so the game sees what every other build sees.
+  const keepRefusals = page => {
+    const ours = url => {
+      try { return new URL(url, page.location.href).pathname.startsWith('/v1/'); } catch { return false; }
+    };
+    const refused = status => status >= 400 && status < 500;
+    const marked = (status, text) => 'HTTP ' + status + '\n' + text;
+    const proto = page.XMLHttpRequest?.prototype;
+    if (proto) {
+      const asked = new WeakSet(), {open} = proto;
+      const native = name => Object.getOwnPropertyDescriptor(proto, name).get;
+      const status = native('status'), response = native('response');
+      const swap = (name, make) => {
+        const field = Object.getOwnPropertyDescriptor(proto, name);
+        Object.defineProperty(proto, name, {...field, get() {
+          const code = asked.has(this) ? status.call(this) : 0;
+          return refused(code) ? make(this, code, field.get) : field.get.call(this);
+        }});
+      };
+      proto.open = function (method, url, ...rest) {
+        asked[ours(url) ? 'add' : 'delete'](this);
+        return open.call(this, method, url, ...rest);
+      };
+      const text = (request, code, read) => request.readyState === 4 ? marked(code, read.call(request)) : read.call(request);
+      swap('status', () => 200);
+      swap('statusText', () => 'OK');
+      swap('responseText', text);
+      swap('response', (request, code) => {
+        const body = response.call(request);
+        if (request.readyState !== 4) return body;
+        if (request.responseType === '' || request.responseType === 'text') return marked(code, body);
+        if (request.responseType !== 'arraybuffer') return body;
+        return new TextEncoder().encode(marked(code, body ? new TextDecoder().decode(body) : '')).buffer;
+      });
+    }
+    const send = page.fetch;
+    if (send) page.fetch = async function (target, ...rest) {
+      const reply = await send.call(page, target, ...rest);
+      if (!refused(reply.status) || !ours(target?.url ?? target)) return reply;
+      return new Response(marked(reply.status, await reply.text()), {headers:{'Content-Type':'text/plain; charset=utf-8'}});
+    };
+  };
+  keepRefusals(window);
   // "Mute when unfocused" in the browser. A hidden page stops running the game,
   // and the game only learns of lost focus for one step, so the page has to do
   // the muting. Everything the engine plays passes through one gain per context.
@@ -262,7 +308,16 @@
     const child = get('iq-player');
     if (child) child.contentWindow.postMessage(active ? 'iq-full' : 'iq-window', new URL(child.src).origin);
   };
-  document.addEventListener('fullscreenchange', screenState);
+  // Escape opens the game's menu but also ends full screen. Chrome and Edge can
+  // hand a short press to the game, and holding the key still leaves full screen.
+  // Other browsers and most frames refuse, so the menu also opens with I or M.
+  const keepEscape = () => {
+    const keys = navigator.keyboard;
+    if (!keys?.lock) return;
+    if (document.fullscreenElement) keys.lock(['Escape']).catch(() => {});
+    else keys.unlock();
+  };
+  document.addEventListener('fullscreenchange', () => { keepEscape(); screenState(); });
   screenState();
   const toggleScreen = async () => {
     hint.hidden = true;
@@ -359,7 +414,7 @@
     play.disabled = true;
     play.parentElement.hidden = true;
     loading.hidden = false;
-    captions.textContent = touch ? 'For the widest view, turn your device sideways.' : 'Move with WASD · Interact with E · Hold F to attack';
+    captions.textContent = touch ? 'For the widest view, turn your device sideways.' : 'Move with WASD · Interact with E · Hold F to attack · Menu with M';
     const script = document.createElement('script');
     script.src = 'runner.js';
     script.onerror = () => fail('The game files could not be loaded.');
