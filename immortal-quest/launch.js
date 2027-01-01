@@ -194,6 +194,38 @@
     return on => { wanted = on; apply(); };
   };
   const muteAway = followFocus();
+  // The site's host takes no file over 100 MB, so package.py ships the game file
+  // in pieces. Fetch them side by side, check the length and give the engine the
+  // joined file under the name it asks for. A piece gets three tries. Blobs keep
+  // the pieces out of script memory, which a phone has little of.
+  const gameFile = (page, names, size, show) => {
+    const got = names.map(() => 0);
+    const ask = (name, at) => new Promise((done, lost) => {
+      const request = new page.XMLHttpRequest();
+      request.open('GET', name);
+      request.responseType = 'blob';
+      request.onprogress = e => {
+        got[at] = e.loaded;
+        show(Math.min(100, 100 * got.reduce((a, b) => a + b, 0) / size));
+      };
+      request.onload = () => request.status === 200 ? done(request.response) : lost(new Error(name + ' ' + request.status));
+      request.onerror = () => lost(new Error(name + ' is out of reach'));
+      request.send();
+    });
+    const piece = (name, at, tries = 3) => ask(name, at).catch(error => {
+      if (tries < 2) throw error;
+      return piece(name, at, tries - 1);
+    });
+    return Promise.all(names.map((name, at) => piece(name, at))).then(pieces => {
+      const whole = new page.Blob(pieces);
+      if (whole.size !== size) throw new Error('The game file has ' + whole.size + ' of ' + size + ' bytes');
+      const proto = page.XMLHttpRequest.prototype, {open} = proto, url = page.URL.createObjectURL(whole);
+      proto.open = function (method, target, ...rest) {
+        return open.call(this, method, target === 'game.unx' ? url : target, ...rest);
+      };
+      return () => { proto.open = open; page.URL.revokeObjectURL(url); };
+    });
+  };
   const get = id => document.getElementById(id);
   const gate = get('iq-gate'), play = get('play'), full = get('iq-full');
   const loading = get('iq-progress'), label = loading.querySelector('p');
@@ -387,6 +419,7 @@
     if (gate.hidden) return;
     get('iq-failure').hidden = true;
     gate.hidden = true;
+    dropFile();
     get('canvas').focus();
   };
   window.onFirstFrameRendered = ready;
@@ -398,15 +431,18 @@
     if (mute) muteAway(mute[1] === '1');
     if (args[0] === 'Entering main loop.') requestAnimationFrame(ready);
   };
+  // The engine counts its own files again after the pieces. The bar never goes back.
+  let most = 0, dropFile = () => {};
+  const show = pct => {
+    most = Math.max(most, Math.min(100, Math.floor(pct)));
+    loading.querySelector('i').style.width = Math.max(4, most) + '%';
+    label.textContent = most < 100 ? 'Opening the book · ' + most + '%' : 'Waking the forest…';
+  };
   const status = Module.setStatus;
   Module.setStatus = function(text) {
     status(text);
     const m = /\(([0-9.]+)\s*\/\s*([0-9.]+)\)/.exec(text || '');
-    if (m && +m[2] > 0) {
-      const pct = Math.max(0, Math.min(100, Math.floor(100 * Number(m[1]) / Number(m[2]))));
-      loading.querySelector('i').style.width = Math.max(4,pct) + '%';
-      label.textContent = pct < 100 ? 'Opening the book · ' + pct + '%' : 'Waking the forest…';
-    }
+    if (m && +m[2] > 0) show(100 * Number(m[1]) / Number(m[2]));
   };
   Module.onAbort = () => fail('The game could not start. Check your connection and try again.');
   play.onclick = () => {
@@ -415,10 +451,16 @@
     play.parentElement.hidden = true;
     loading.hidden = false;
     captions.textContent = touch ? 'For the widest view, turn your device sideways.' : 'Move with WASD · Interact with E · Hold F to attack · Menu with M';
-    const script = document.createElement('script');
-    script.src = 'runner.js';
-    script.onerror = () => fail('The game files could not be loaded.');
-    document.head.appendChild(script);
+    gameFile(window, play.dataset.game.split(' '), Number(play.dataset.size), show).then(drop => {
+      dropFile = drop;
+      const script = document.createElement('script');
+      script.src = 'runner.js';
+      script.onerror = () => fail('The game files could not be loaded.');
+      document.head.appendChild(script);
+    }).catch(error => {
+      console.error(error);
+      fail('The game files could not be loaded. Check your connection and try again.');
+    });
     setTimeout(() => {
       if (!gate.hidden) fail('Loading is taking longer than expected. You can retry.');
     }, 150000);
