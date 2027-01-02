@@ -123,6 +123,27 @@
     };
   };
   keepRefusals(window);
+  // A browser opens a page only from a real press. The game hears a touch before
+  // the finger lifts, so a refused page waits a moment for the lift and tries
+  // again. A controller press never counts. The game shows the address as well.
+  const keepLinks = page => {
+    const {open} = page;
+    let refused = null, until = 0;
+    page.open = (...link) => {
+      const opened = open.apply(page, link);
+      refused = opened ? null : link;
+      until = page.performance.now() + 1500;
+      return opened;
+    };
+    for (const name of ['pointerup', 'touchend']) {
+      page.addEventListener(name, () => {
+        const link = refused;
+        refused = null;
+        if (link && page.performance.now() < until) open.apply(page, link);
+      }, true);
+    }
+  };
+  keepLinks(window);
   // "Mute when unfocused" in the browser. A hidden page stops running the game,
   // and the game only learns of lost focus for one step, so the page has to do
   // the muting. Everything the engine plays passes through one gain per context.
@@ -225,6 +246,32 @@
       };
       return () => { proto.open = open; page.URL.revokeObjectURL(url); };
     });
+  };
+  // "Update needed" in the game asks for this page again. The game file has its
+  // checksum in its name, but the small files keep theirs, and a browser may hold
+  // those for ten minutes. So ask the site about each one first. A new address gets
+  // past any copy of the page on the way here. In a frame only the frame loads again.
+  // Returns false and leaves the game running if the site is out of reach.
+  const loadAgain = async (page, saved, wait = 15000) => {
+    const here = new URL('.', page.location.href).href;
+    const fresh = new URL(page.location.pathname, page.location.href);
+    fresh.searchParams.set('v', Date.now().toString(36));
+    try {
+      const reply = await page.fetch(fresh.href, {cache:'no-store'});
+      if (!reply.ok) return false;
+    } catch { return false; }
+    const names = new Set(page.performance.getEntriesByType('resource').map(entry => entry.name)
+      .filter(name => name.startsWith(here) && !/\.unx$/.test(name)));
+    const check = async () => {
+      for (const name of names) {
+        try { await (await page.fetch(name, {cache:'no-cache'})).blob(); } catch { /* The new page asks again. */ }
+      }
+    };
+    // A save on its way to the disk comes first, or the browser asks about leaving.
+    const settle = async () => { while (!saved()) await new Promise(done => page.setTimeout(done, 100)); };
+    await Promise.race([Promise.all([check(), settle()]), new Promise(done => page.setTimeout(done, wait))]);
+    page.location.replace(fresh.href);
+    return true;
   };
   const get = id => document.getElementById(id);
   const gate = get('iq-gate'), play = get('play'), full = get('iq-full');
@@ -424,11 +471,20 @@
   };
   window.onFirstFrameRendered = ready;
   const log = Module.print;
+  let reloading = false;
   Module.print = function(...args) {
     log(...args);
     // client.py makes the game print its setting at startup and on each change.
     const mute = /^IQ mute unfocused=([01])/.exec(args[0]);
     if (mute) muteAway(mute[1] === '1');
+    // scripts/realm_news asks for the newest version.
+    if (args[0] === 'IQ reload' && !reloading) {
+      reloading = true;
+      loadAgain(window, () => !writing && !dirty).then(went => {
+        reloading = false;
+        if (!went) tell('The new version could not be loaded. Check your connection, or close this tab and open the game again.');
+      });
+    }
     if (args[0] === 'Entering main loop.') requestAnimationFrame(ready);
   };
   // The engine counts its own files again after the pieces. The bar never goes back.
